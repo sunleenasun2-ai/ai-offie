@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DATARIUM AI OFFICE v5.0 — 중앙 회의 테이블 집결 & 8비트 사운드 에디션</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://googleapis.com" rel="stylesheet">
+  <style>
+    body { font-family: 'Noto Sans KR', sans-serif; background-color: #0b0f19; color: #f8fafc; }
+    .pixel-font { font-family: 'Press Start 2P', monospace; }
+    .pixel-box { border: 3px solid #334155; box-shadow: 4px 4px 0px #020617; }
+    .pixel-btn { transition: transform 0.08s ease; box-shadow: 3px 3px 0px #020617; }
+    .pixel-btn:active { transform: translate(2px, 2px); }
+    @keyframes floatBubble { 0%, 100% { transform: translateY(0px); } 50% { transform: translateY(-4px); } }
+    .bubble-anim { animation: floatBubble 1.1s ease-in-out infinite; }
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #0f172a; }
+    ::-webkit-scrollbar-thumb { background: #334155; border-radius: 3px; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <header class="bg-slate-900 border-b-4 border-slate-800 px-4 py-3 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 bg-emerald-500 border-2 border-emerald-300 flex items-center justify-center text-slate-950 font-black text-lg">AI</div>
+        <div>
+          <div class="flex items-center gap-2">
+            <h1 class="font-black text-base sm:text-lg text-white">데이터리움 AI 가상 오피스</h1>
+            <span class="pixel-font text-[9px] bg-amber-500/20 text-amber-300 border border-amber-500/40 px-2 py-0.5 rounded">v5.0 LIVE MOTION</span>
+          </div>
+          <p class="text-xs text-slate-400">중앙 회의 테이블 집결 · 8비트 효과음 · 15인 커스텀 스튜디오</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="soundToggleBtn" onclick="toggleSound()" class="pixel-btn bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-400 text-xs font-black px-2.5 py-1.5 rounded text-white">🔊 8비트 효과음 ON</button>
+        <button onclick="toggleSettings()" class="pixel-btn bg-indigo-600 hover:bg-indigo-500 border-2 border-indigo-400 text-xs font-black px-3 py-1.5 rounded text-white">⚙️ 캐릭터·직원 (최대15명)</button>
+        <input type="password" id="apiKeyInput" placeholder="Gemini API 키 (없으면 데모)" class="bg-slate-950 border-2 border-slate-700 focus:border-sky-400 rounded px-3 py-1.5 text-xs text-slate-200 outline-none w-40 sm:w-48" />
+        <button onclick="saveApiKey()" class="pixel-btn bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-xs font-bold px-2.5 py-1.5 rounded text-sky-300">키 저장</button>
+        <span id="modeBadge" class="text-[11px] font-bold px-2 py-1.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">🎮 데모모드</span>
+      </div>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-7xl w-full mx-auto p-4 grid grid-cols-1 lg:grid-cols-12 gap-5">
+    <div class="lg:col-span-7 flex flex-col gap-4">
+      <div class="pixel-box bg-slate-900 rounded-xl overflow-hidden">
+        <div class="bg-slate-950 px-3 py-2 border-b-2 border-slate-800 flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-1.5">
+            <span class="text-[11px] font-bold text-slate-400 mr-1">🏢 인테리어:</span>
+            <button onclick="setTheme('dark')" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700">야경스튜디오</button>
+            <button onclick="setTheme('wood')" class="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-900/50 hover:bg-amber-800/60 text-amber-200 border border-amber-700">우드카페</button>
+            <button onclick="setTheme('cyber')" class="text-[11px] font-bold px-2 py-0.5 rounded bg-fuchsia-950 hover:bg-fuchsia-900 text-fuchsia-300 border border-fuchsia-700">사이버네온</button>
+            <button onclick="setTheme('white')" class="text-[11px] font-bold px-2 py-0.5 rounded bg-slate-200 hover:bg-white text-slate-900">화이트오피스</button>
+
+
+<button onclick="toggleGather(true)" class="text-[11px] font-black px-2 py-0.5 rounded bg-pink-600 hover:bg-pink-500 text-white ml-1">📢 전원집결</button>
+<button onclick="toggleGather(false)" class="text-[11px] font-black px-2 py-0.5 rounded bg-slate-700 hover:bg-slate-600 text-amber-300">🏠 자리복귀</button>
+
+
+
+          </div>
+          <span id="officePhaseText" class="text-xs font-bold text-sky-400">대기 중 (<span id="agentCountLabel">6</span>/15명 근무중)</span>
+        </div>
+
+        <div class="relative w-full bg-[#161e2e] flex justify-center items-center overflow-hidden">
+          <canvas id="officeCanvas" width="750" height="430" class="w-full h-auto block"></canvas>
+          <div id="liveBubble" class="hidden absolute top-3 left-1/2 -translate-x-1/2 max-w-[85%] bg-amber-300 text-slate-950 text-xs font-black px-4 py-1.5 rounded-full border-2 border-slate-950 shadow-xl bubble-anim whitespace-nowrap">
+            회의 진행 중...
+          </div>
+        </div>
+
+        <div id="agentCardsGrid" class="grid grid-cols-2 sm:grid-cols-5 gap-2 p-3 bg-slate-950 border-t-2 border-slate-800"></div>
+      </div>
+
+
+
+
+
+      <div class="pixel-box bg-slate-900 rounded-xl p-4">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <label class="text-xs font-bold text-slate-300">💼 전 직원에게 지시할 사업 아이템 / 주제</label>
+          <div class="flex gap-1.5">
+            <button onclick="fillSample('고장난 외장하드·SSD 긴급 데이터 복구 정찰제 서비스')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-0.5 rounded border border-slate-700">샘플1: 데이터복구</button>
+            <button onclick="fillSample('18cm 눈깜빡이 구체관절 커스텀 인형 쇼츠 & 굿즈 런칭')" class="text-[11px] bg-slate-800 hover:bg-slate-700 text-slate-300 px-2 py-0.5 rounded border border-slate-700">샘플2: 눈깜빡이인형</button>
+          </div>
+        </div>
+        <div class="flex flex-col sm:flex-row gap-2">
+                   <input type="text" id="topicInput" placeholder="지시할 내용을 입력하고 Enter (상단/카드에서 대상 선택 가능)" class="flex-1 bg-slate-950 border-2 border-slate-700 focus:border-emerald-400 rounded-lg px-3.5 py-2.5 text-sm text-white outline-none" onkeydown="if(event.key==='Enter') handleSend()" />
+          <button id="runBtn" onclick="handleSend()" class="pixel-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm px-5 py-2.5 rounded-lg border-2 border-emerald-300 whitespace-nowrap">🚀 전 직원 회의 소집</button>
+
+        </div>
+      </div>
+    </div>
+
+    <div class="lg:col-span-5 flex flex-col gap-4">
+      <div class="pixel-box bg-slate-900 rounded-xl flex-1 flex flex-col overflow-hidden min-h-[520px]">
+        <div class="bg-slate-950 px-3 py-2 border-b-2 border-slate-800 flex items-center justify-between">
+          <div class="flex gap-1.5">
+            <button id="tabChatBtn" onclick="switchTab('chat')" class="text-xs font-bold px-3 py-1.5 rounded bg-sky-500 text-slate-950">💬 실시간 회의록</button>
+            <button id="tabReportBtn" onclick="switchTab('report')" class="text-xs font-bold px-3 py-1.5 rounded bg-slate-800 text-slate-300">📄 최종 기획서 (<span id="reportReadyDot">대기</span>)</button>
+          </div>
+          <div class="flex gap-1.5">
+            <button onclick="copyReport()" class="text-[11px] font-bold bg-slate-800 hover:bg-slate-700 text-sky-300 border border-slate-700 px-2.5 py-1 rounded">복사</button>
+            <button onclick="downloadReport()" class="text-[11px] font-bold bg-indigo-600 hover:bg-indigo-500 text-white px-2.5 py-1 rounded">저장(.txt)</button>
+          </div>
+        </div>
+        <div id="chatView" class="flex-1 p-4 overflow-y-auto space-y-3 text-sm max-h-[580px]"></div>
+        <div id="reportView" class="hidden flex-1 p-4 overflow-y-auto max-h-[580px]">
+          <pre id="finalReportContent" class="whitespace-pre-wrap font-sans text-xs text-slate-200 leading-relaxed bg-slate-950 p-4 rounded-xl border border-slate-800 min-h-[420px]">아직 완료된 회의 리포트가 없습니다.</pre>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <div id="settingsModal" class="hidden fixed inset-0 bg-black/80 z-50 flex items-center justify-center p-4">
+    <div class="pixel-box bg-slate-900 rounded-2xl max-w-3xl w-full max-h-[90vh] flex flex-col overflow-hidden">
+      <div class="bg-slate-950 px-5 py-3.5 border-b-2 border-slate-800 flex items-center justify-between">
+        <div>
+          <h2 class="font-black text-base text-white">⚙️ 15인 캐릭터 스킨 · 내 그림 교체 · 직원 채용 관리</h2>
+          <p class="text-xs text-slate-400">눈깜빡이 남녀인형 · 하진 · 포메 · 고양이 · 토끼 스킨 선택 또는 내 컴퓨터 사진(PNG/JPG)을 직접 넣을 수 있습니다.</p>
+        </div>
+        <button onclick="toggleSettings()" class="bg-slate-800 hover:bg-slate-700 text-slate-200 px-3 py-1 rounded font-bold text-xs">닫기 ✕</button>
+      </div>
+      <div id="settingsAgentList" class="p-4 overflow-y-auto space-y-3 flex-1"></div>
+      <div class="bg-slate-950 px-5 py-3 border-t-2 border-slate-800 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex gap-2">
+          <button onclick="addAgent()" class="pixel-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-xs px-3.5 py-2 rounded">+ 새 캐릭터 채용 (최대 15명)</button>
+          <button onclick="resetDefaultAgents()" class="bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs px-3 py-2 rounded border border-slate-700">기본 6인 초기화</button>
+        </div>
+        <button onclick="saveSettingsAndClose()" class="pixel-btn bg-sky-500 hover:bg-sky-400 text-slate-950 font-black text-xs px-4 py-2 rounded">저장 후 오피스 반영</button>
+      </div>
+    </div>
+  </div>
+
+
+
+
+
+<script>
+const NL = String.fromCharCode(10);
+let soundEnabled = true;
+let audioCtx = null;
+
+function playBeep(freq, dur, type = 'square', vol = 0.06) {
+  if (!soundEnabled) return;
+  try {
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+    gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(); osc.stop(audioCtx.currentTime + dur);
+  } catch (e) {}
+}
+
+function playSfx(kind) {
+  if (kind === 'start') { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playBeep(f, 0.11, 'square', 0.07), i * 85)); }
+  else if (kind === 'step') { playBeep(190 + Math.random() * 50, 0.04, 'triangle', 0.04); }
+  else if (kind === 'speak') { playBeep(587, 0.07, 'square', 0.06); setTimeout(() => playBeep(880, 0.11, 'square', 0.06), 75); }
+  else if (kind === 'type') { playBeep(720 + Math.random() * 180, 0.03, 'square', 0.025); }
+  else if (kind === 'done') { [523, 659, 784, 659, 1046].forEach((f, i) => setTimeout(() => playBeep(f, 0.13, 'square', 0.07), i * 95)); }
+}
+
+function toggleSound() {
+  soundEnabled = !soundEnabled;
+  const b = document.getElementById('soundToggleBtn');
+  b.textContent = soundEnabled ? '🔊 8비트 효과음 ON' : '🔇 8비트 효과음 OFF';
+  b.className = soundEnabled ? 'pixel-btn bg-emerald-600 hover:bg-emerald-500 border-2 border-emerald-400 text-xs font-black px-2.5 py-1.5 rounded text-white' : 'pixel-btn bg-slate-800 hover:bg-slate-700 border-2 border-slate-600 text-xs font-black px-2.5 py-1.5 rounded text-slate-400';
+  if (soundEnabled) playSfx('speak');
+}
+
+const THEMES = {
+  dark:  { bg1: '#161e2e', bg2: '#1b2538', wall: '#0f172a', win: '#1e3a8a', desk: '#475569', deskTop: '#64748b', table: '#78350f', tableTop: '#b45309', text: '#cbd5e1' },
+  wood:  { bg1: '#3b281c', bg2: '#452f21', wall: '#271911', win: '#7dd3fc', desk: '#b45309', deskTop: '#d97706', table: '#5c2d16', tableTop: '#92400e', text: '#fef3c7' },
+  cyber: { bg1: '#120824', bg2: '#1a0c33', wall: '#090314', win: '#701a75', desk: '#1e1b4b', deskTop: '#c026d3', table: '#311042', tableTop: '#e879f9', text: '#f0abfc' },
+  white: { bg1: '#e2e8f0', bg2: '#cbd5e1', wall: '#94a3b8', win: '#bae6fd', desk: '#64748b', deskTop: '#334155', table: '#92400e', tableTop: '#d97706', text: '#0f172a' }
+};
+
+const SKINS = [
+  { id: 'doll_girl', label: '🎀 눈깜빡이 여자인형' }, { id: 'doll_boy', label: '🧢 눈깜빡이 남자인형' },
+  { id: 'hajin', label: '🕵️‍♂️ 탐정 하진' }, { id: 'pome', label: '🐶 크림 포메 인형' },
+  { id: 'cat', label: '🐱 치즈 고양이 인형' }, { id: 'rabbit', label: '🐰 토끼 후드 인형' },
+  { id: 'owl', label: '🦉 부엉이 마법사' }, { id: 'human', label: '💼 기본 직원' }
+];
+
+const DEFAULT_AGENTS = [
+  { name: '눈깜빡이 소녀', role: '비주얼·감성 디렉터', skin: 'doll_girl', img: '', prompt: '감각적인 크리에이티브 디렉터로서 브랜드의 시각적 매력과 팬덤 포인트를 한국어 4줄로 정리해 주세요.' },
+  { name: '눈깜빡이 소년', role: '기획·콘셉트 설계', skin: 'doll_boy', img: '', prompt: '치밀한 상품 기획자로서 타겟 고객의 니즈와 핵심 차별화 포인트를 한국어 4줄로 정리해 주세요.' },
+  { name: '탐정 하진', role: '원인추적·수익실현', skin: 'hajin', img: '', prompt: '냉철한 명탐정 하진으로서 문제의 근본 원인을 끝까지 추적하고 실제 수익화로 연결하는 실행 전략을 4줄로 제시해 주세요.' },
+  { name: '크림 포메', role: '후킹 카피·바이럴', skin: 'pome', img: '', prompt: '귀엽지만 예리한 카피라이터로서 1초 만에 시선을 사로잡는 후킹 헤드라인과 구매 유도 문구를 4줄로 작성해 주세요.' },
+  { name: '치즈 냥이', role: '깐깐 품질·CS 검수', skin: 'cat', img: '', prompt: '빈틈없는 검수관으로서 고객 클레임과 환불 리스크를 사전에 막는 방어 장치를 4줄로 짚어주세요.' },
+  { name: '토끼 팀장', role: '30초 쇼츠 대본', skin: 'rabbit', img: '', prompt: '퍼포먼스 마케팅 팀장으로서 조회수를 터뜨리는 30초 쇼츠/릴스 대본을 간결하게 작성해 주세요.' }
+];
+
+let currentThemeKey = localStorage.getItem('datarium_theme4') || 'white';
+let agents = JSON.parse(localStorage.getItem('datarium_agents4') || 'null') || JSON.parse(JSON.stringify(DEFAULT_AGENTS));
+let savedApiKey = localStorage.getItem('datarium_gemini_key') || '';
+let activeAgent = -1, meetingGathered = false, frame = 0, latestReportText = '';
+const customImageCache = {}, agentPos = [];
+
+const DESK_SLOTS = [];
+for (let r = 0; r < 3; r++) for (let c = 0; c < 5; c++) DESK_SLOTS.push({ x: 85 + c * 145, y: 92 + r * 122 });
+
+const TABLE_SLOTS = [
+  { x: 245, y: 158 }, { x: 310, y: 158 }, { x: 375, y: 158 }, { x: 440, y: 158 }, { x: 505, y: 158 },
+  { x: 245, y: 272 }, { x: 310, y: 272 }, { x: 375, y: 272 }, { x: 440, y: 272 }, { x: 505, y: 272 },
+  { x: 185, y: 192 }, { x: 185, y: 240 }, { x: 565, y: 192 }, { x: 565, y: 240 }, { x: 375, y: 122 }
+];
+
+function syncAgentPositions() {
+  while (agentPos.length < agents.length) {
+    const s = DESK_SLOTS[agentPos.length];
+    agentPos.push({ x: s.x, y: s.y });
+  }
+  agentPos.length = agents.length;
+}
+syncAgentPositions();
+
+
+
+
+
+if (savedApiKey) { document.getElementById('apiKeyInput').value = savedApiKey; updateModeBadge(true); }
+function setTheme(k) { currentThemeKey = k; localStorage.setItem('datarium_theme4', k); playSfx('type'); }
+function saveApiKey() {
+  const v = document.getElementById('apiKeyInput').value.trim(); savedApiKey = v;
+  if (v) { localStorage.setItem('datarium_gemini_key', v); updateModeBadge(true); alert('✅ Gemini API 키 저장 완료!'); }
+  else { localStorage.removeItem('datarium_gemini_key'); updateModeBadge(false); alert('ℹ️ 데모모드로 전환되었습니다.'); }
+}
+function updateModeBadge(live) {
+  const b = document.getElementById('modeBadge');
+  b.className = live ? 'text-[11px] font-bold px-2 py-1.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/40' : 'text-[11px] font-bold px-2 py-1.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40';
+  b.textContent = live ? '⚡ 실제 Gemini AI' : '🎮 데모모드';
+}
+
+let selectedTarget = -1; // -1이면 전원 회의, 0~14면 해당 직원 1:1 단독 지시
+
+function selectTarget(idx) {
+  selectedTarget = (selectedTarget === idx) ? -1 : idx;
+  if (selectedTarget !== -1) meetingGathered = false;
+  activeAgent = -1;
+  playSfx('type');
+  renderAgentCards();
+  const btn = document.getElementById('runBtn');
+  btn.disabled = false;
+  btn.classList.remove('opacity-50');
+  if (selectedTarget === -1) {
+    btn.textContent = '🚀 전 직원 회의 소집';
+    btn.className = 'pixel-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm px-5 py-2.5 rounded-lg border-2 border-emerald-300 whitespace-nowrap';
+    document.getElementById('officePhaseText').textContent = '대기 중 (' + agents.length + '/15명 근무중)';
+  } else {
+    btn.textContent = '⚡ [' + agents[selectedTarget].name + ']에게 단독 전송';
+    btn.className = 'pixel-btn bg-pink-500 hover:bg-pink-400 text-white font-black text-sm px-5 py-2.5 rounded-lg border-2 border-pink-300 whitespace-nowrap';
+    document.getElementById('officePhaseText').textContent = '👤 [' + agents[selectedTarget].name + '] 1:1 단독 지시 대기 중';
+  }
+}
+
+
+function renderAgentCards() {
+  const grid = document.getElementById('agentCardsGrid');
+  const cntEl = document.getElementById('agentCountLabel'); if (cntEl) cntEl.textContent = agents.length;
+  grid.innerHTML = '';
+  agents.forEach((ag, i) => {
+    const isAct = activeAgent === i;
+    const isSel = selectedTarget === i;
+    const card = document.createElement('div');
+    card.className = 'cursor-pointer rounded-lg p-2 border-2 transition-all flex flex-col justify-between ' + (isSel ? 'border-pink-400 bg-slate-800' : (isAct ? 'border-amber-400 bg-slate-800' : 'border-slate-800 bg-slate-900'));
+    card.onclick = () => selectTarget(i);
+    card.innerHTML =
+      '<div><div class="flex items-center justify-between mb-0.5"><span class="text-xs font-black text-sky-300 truncate">' + (i + 1) + '. ' + ag.name + '</span><span class="text-[9px] px-1.5 py-0.5 rounded ' + (isAct ? 'bg-amber-500 text-slate-950 font-bold' : (isSel ? 'bg-pink-500 text-white font-bold' : 'bg-slate-800 text-slate-400')) + '">' + (isAct ? '발언중' : (isSel ? '1:1선택' : '대기')) + '</span></div>' +
+      '<p class="text-[10px] text-slate-400 truncate mb-1.5">' + ag.role + '</p></div>' +
+      '<div class="w-full text-center text-[10px] font-bold py-1 rounded border ' + (isSel ? 'bg-pink-600 text-white border-pink-400' : 'bg-slate-800 hover:bg-slate-700 text-pink-300 border-slate-700') + '">' + (isSel ? '✅ 1:1 선택됨 (해제)' : '👤 1:1 대화 선택') + '</div>';
+    grid.appendChild(card);
+  });
+}
+
+
+
+
+function toggleSettings() { const m = document.getElementById('settingsModal'); m.classList.toggle('hidden'); if (!m.classList.contains('hidden')) renderSettingsList(); }
+function handleImgUpload(idx, input) {
+  const file = input.files[0]; if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    const img = new Image();
+    img.onload = () => { const c = document.createElement('canvas'); c.width = 96; c.height = 96; c.getContext('2d').drawImage(img, 0, 0, 96, 96); agents[idx].img = c.toDataURL('image/png'); delete customImageCache[idx]; renderSettingsList(); };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+function clearCustomImg(idx) { agents[idx].img = ''; delete customImageCache[idx]; renderSettingsList(); }
+
+function renderSettingsList() {
+  const list = document.getElementById('settingsAgentList'); list.innerHTML = '';
+  agents.forEach((ag, idx) => {
+    const opts = SKINS.map(s => '<option value="' + s.id + '"' + (ag.skin === s.id ? ' selected' : '') + '>' + s.label + '</option>').join('');
+    const box = document.createElement('div'); box.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 space-y-2';
+    box.innerHTML =
+      '<div class="flex flex-wrap items-center justify-between gap-2"><span class="text-xs font-black text-pink-400">캐릭터 #' + (idx + 1) + '</span>' +
+      '<div class="flex items-center gap-2"><label class="cursor-pointer bg-slate-800 hover:bg-slate-700 text-sky-300 text-[11px] font-bold px-2.5 py-1 rounded border border-slate-700">🖼️ 내 그림 넣기<input type="file" accept="image/*" class="hidden" onchange="handleImgUpload(' + idx + ', this)" /></label>' +
+      (ag.img ? '<button onclick="clearCustomImg(' + idx + ')" class="text-[11px] text-amber-400 font-bold">그림해제</button>' : '') +
+      (agents.length > 1 ? '<button onclick="removeAgent(' + idx + ')" class="text-[11px] text-rose-400 font-bold">삭제</button>' : '') + '</div></div>' +
+      '<div class="grid grid-cols-1 sm:grid-cols-3 gap-2"><input id="edit-name-' + idx + '" value="' + ag.name.replace(/"/g, '&quot;') + '" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />' +
+      '<input id="edit-role-' + idx + '" value="' + ag.role.replace(/"/g, '&quot;') + '" class="bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />' +
+      '<select id="edit-skin-' + idx + '" class="bg-slate-900 border border-slate-700 rounded px-2 py-1.5 text-xs text-amber-300 font-bold">' + opts + '</select></div>' +
+      '<textarea id="edit-prompt-' + idx + '" rows="2" class="w-full bg-slate-900 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-300">' + ag.prompt + '</textarea>';
+    list.appendChild(box);
+  });
+}
+
+function addAgent() {
+  if (agents.length >= 15) { alert('최대 15명까지 배치할 수 있습니다!'); return; }
+  const pick = SKINS[agents.length % SKINS.length];
+  agents.push({ name: pick.label.split(' ')[1] + ' ' + (agents.length + 1), role: '전담 스페셜리스트', skin: pick.id, img: '', prompt: '전문가로서 주어진 안건의 핵심 실행 전략을 한국어 4줄로 제안해 주세요.' });
+  syncAgentPositions(); renderSettingsList();
+}
+function removeAgent(i) { agents.splice(i, 1); syncAgentPositions(); renderSettingsList(); }
+function resetDefaultAgents() { agents = JSON.parse(JSON.stringify(DEFAULT_AGENTS)); syncAgentPositions(); renderSettingsList(); }
+function saveSettingsAndClose() {
+  agents = agents.map((ag, idx) => ({ name: document.getElementById('edit-name-' + idx).value.trim() || ('캐릭터 ' + (idx + 1)), role: document.getElementById('edit-role-' + idx).value.trim() || '담당 업무', skin: document.getElementById('edit-skin-' + idx).value, img: ag.img || '', prompt: document.getElementById('edit-prompt-' + idx).value.trim() || ag.prompt }));
+  localStorage.setItem('datarium_agents4', JSON.stringify(agents)); syncAgentPositions(); renderAgentCards(); toggleSettings();
+}
+
+const canvas = document.getElementById('officeCanvas'), ctx = canvas.getContext('2d');
+function rect(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h)); }
+
+function drawCharacterSprite(ag, idx, x, y, bob) {
+  if (ag.img) {
+    if (!customImageCache[idx]) { const im = new Image(); im.src = ag.img; customImageCache[idx] = im; }
+    if (customImageCache[idx].complete) { ctx.drawImage(customImageCache[idx], x - 22, y - 36 + bob, 44, 44); return; }
+  }
+  const s = ag.skin || 'human', blink = (frame % 90 > 82);
+  if (s === 'doll_girl') {
+    rect(x - 16, y - 22 + bob, 6, 16, '#92400e'); rect(x + 10, y - 22 + bob, 6, 16, '#92400e'); rect(x - 10, y - 4 + bob, 20, 14, '#f472b6'); rect(x - 12, y - 26 + bob, 24, 22, '#ffe4e6'); rect(x - 13, y - 28 + bob, 26, 8, '#78350f'); rect(x - 4, y - 31 + bob, 8, 4, '#fb7185');
+    if (!blink) { rect(x - 8, y - 16 + bob, 5, 6, '#1e1b4b'); rect(x + 3, y - 16 + bob, 5, 6, '#1e1b4b'); rect(x - 7, y - 15 + bob, 2, 2, '#fff'); rect(x + 4, y - 15 + bob, 2, 2, '#fff'); } else { rect(x - 8, y - 13 + bob, 5, 2, '#1e1b4b'); rect(x + 3, y - 13 + bob, 5, 2, '#1e1b4b'); }
+  } else if (s === 'doll_boy') {
+    rect(x - 10, y - 4 + bob, 20, 14, '#38bdf8'); rect(x - 12, y - 26 + bob, 24, 22, '#ffedd5'); rect(x - 13, y - 29 + bob, 26, 9, '#1e293b'); rect(x - 11, y - 31 + bob, 18, 4, '#0284c7');
+    if (!blink) { rect(x - 8, y - 16 + bob, 5, 6, '#0f172a'); rect(x + 3, y - 16 + bob, 5, 6, '#0f172a'); rect(x - 7, y - 15 + bob, 2, 2, '#fff'); rect(x + 4, y - 15 + bob, 2, 2, '#fff'); } else { rect(x - 8, y - 13 + bob, 5, 2, '#0f172a'); rect(x + 3, y - 13 + bob, 5, 2, '#0f172a'); }
+  } else if (s === 'hajin') {
+    rect(x - 11, y - 5 + bob, 22, 15, '#065f46'); rect(x - 3, y - 5 + bob, 6, 12, '#f8fafc'); rect(x - 11, y - 25 + bob, 22, 20, '#fed7aa'); rect(x - 12, y - 29 + bob, 24, 9, '#090d16');
+    if (!blink) { rect(x - 6, y - 15 + bob, 3, 3, '#0f172a'); rect(x + 4, y - 15 + bob, 3, 3, '#0f172a'); }
+  } else if (s === 'pome') {
+    rect(x - 11, y - 4 + bob, 22, 14, '#fef3c7'); rect(x - 12, y - 25 + bob, 24, 21, '#fffbeb'); rect(x - 11, y - 31 + bob, 6, 7, '#fde68a'); rect(x + 5, y - 31 + bob, 6, 7, '#fde68a'); rect(x - 10, y - 12 + bob, 3, 2, '#fda4af'); rect(x + 7, y - 12 + bob, 3, 2, '#fda4af');
+    if (!blink) { rect(x - 6, y - 16 + bob, 3, 3, '#1c1917'); rect(x + 4, y - 16 + bob, 3, 3, '#1c1917'); }
+  } else if (s === 'cat') {
+    rect(x - 11, y - 4 + bob, 22, 14, '#fb923c'); rect(x - 12, y - 25 + bob, 24, 21, '#fdba74'); rect(x - 12, y - 32 + bob, 6, 8, '#ea580c'); rect(x + 6, y - 32 + bob, 6, 8, '#ea580c');
+    if (!blink) { rect(x - 6, y - 16 + bob, 3, 4, '#0f172a'); rect(x + 4, y - 16 + bob, 3, 4, '#0f172a'); }
+  } else if (s === 'rabbit') {
+    rect(x - 11, y - 4 + bob, 22, 14, '#fbcfe8'); rect(x - 12, y - 24 + bob, 24, 20, '#ffffff'); rect(x - 9, y - 37 + bob, 5, 14, '#ffffff'); rect(x + 4, y - 37 + bob, 5, 14, '#ffffff'); rect(x - 8, y - 35 + bob, 3, 10, '#f472b6'); rect(x + 5, y - 35 + bob, 3, 10, '#f472b6');
+    if (!blink) { rect(x - 6, y - 15 + bob, 3, 3, '#be185d'); rect(x + 4, y - 15 + bob, 3, 3, '#be185d'); }
+  } else if (s === 'owl') {
+    rect(x - 11, y - 4 + bob, 22, 14, '#4338ca'); rect(x - 12, y - 24 + bob, 24, 20, '#92400e'); rect(x - 10, y - 34 + bob, 20, 10, '#1d4ed8'); rect(x - 9, y - 18 + bob, 7, 7, '#fef08a'); rect(x + 2, y - 18 + bob, 7, 7, '#fef08a'); rect(x - 7, y - 16 + bob, 3, 3, '#0f172a'); rect(x + 4, y - 16 + bob, 3, 3, '#0f172a');
+  } else {
+    rect(x - 10, y - 4 + bob, 20, 14, '#38bdf8'); rect(x - 11, y - 24 + bob, 22, 20, '#fed7aa'); rect(x - 12, y - 27 + bob, 24, 7, '#1e293b');
+    if (!blink) { rect(x - 6, y - 15 + bob, 3, 3, '#0f172a'); rect(x + 4, y - 15 + bob, 3, 3, '#0f172a'); }
+  }
+}
+
+function drawOffice() {
+  frame++;
+  const T = THEMES[currentThemeKey] || THEMES.white;
+  rect(0, 0, 750, 430, T.bg1);
+  for (let gx = 0; gx < 750; gx += 35) for (let gy = 0; gy < 430; gy += 35) if ((gx / 35 + gy / 35) % 2 === 0) rect(gx, gy, 35, 35, T.bg2);
+  rect(0, 0, 750, 34, T.wall);
+  [110, 520].forEach(wx => { rect(wx, 5, 120, 24, '#020617'); rect(wx + 4, 8, 112, 18, T.win); });
+
+  agents.forEach((ag, idx) => {
+    const d = DESK_SLOTS[idx];
+
+
+
+
+
+
+rect(d.x - 32, d.y + 8, 64, 18, T.desk); rect(d.x - 32, d.y + 8, 64, 4, T.deskTop);
+rect(d.x - 11, d.y - 2, 22, 12, '#1e293b'); rect(d.x - 9, d.y, 18, 8, (!meetingGathered && activeAgent === idx) ? '#f472b6' : '#0f172a');
+});
+
+
+
+
+
+  if (meetingGathered) {
+    rect(210, 180, 330, 68, T.table);
+    rect(210, 180, 330, 8, T.tableTop);
+    ctx.fillStyle = '#fef3c7'; ctx.font = 'bold 11px monospace'; ctx.textAlign = 'center';
+    ctx.fillText('⚡ LIVE STRATEGY TABLE ⚡', 375, 220);
+  }
+
+  let anyWalking = false;
+  agents.forEach((ag, idx) => {
+    const target = meetingGathered ? TABLE_SLOTS[idx] : DESK_SLOTS[idx];
+    const cur = agentPos[idx];
+    const dx = target.x - cur.x, dy = target.y - cur.y;
+    const dist = Math.hypot(dx, dy);
+    if (dist > 2) { cur.x += (dx / dist) * 3.4; cur.y += (dy / dist) * 3.4; anyWalking = true; }
+    else { cur.x = target.x; cur.y = target.y; }
+    const isW = activeAgent === idx;
+    const bob = dist > 2 ? Math.abs(Math.sin(frame * 0.45)) * -5 : (isW ? Math.sin(frame * 0.25) * 3 : Math.sin(frame * 0.06 + idx) * 1.2);
+    if (isW) { rect(cur.x - 28, cur.y - 38, 56, 62, 'rgba(244, 114, 182, 0.22)'); rect(cur.x - 28, cur.y - 38, 56, 3, '#f472b6'); }
+    drawCharacterSprite(ag, idx, cur.x, cur.y, bob);
+    ctx.fillStyle = isW ? '#ec4899' : T.text; ctx.font = 'bold 10px "Noto Sans KR", sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(ag.name, cur.x, cur.y + 24);
+  });
+
+  if (anyWalking && frame % 12 === 0) playSfx('step');
+  requestAnimationFrame(drawOffice);
+}
+
+function fillSample(t) { document.getElementById('topicInput').value = t; playSfx('type'); }
+function switchTab(t) {
+  document.getElementById('chatView').classList.toggle('hidden', t !== 'chat');
+  document.getElementById('reportView').classList.toggle('hidden', t === 'chat');
+  document.getElementById('tabChatBtn').className = t === 'chat' ? 'text-xs font-bold px-3 py-1.5 rounded bg-sky-500 text-slate-950' : 'text-xs font-bold px-3 py-1.5 rounded bg-slate-800 text-slate-300';
+  document.getElementById('tabReportBtn').className = t !== 'chat' ? 'text-xs font-bold px-3 py-1.5 rounded bg-emerald-500 text-slate-950' : 'text-xs font-bold px-3 py-1.5 rounded bg-slate-800 text-slate-300';
+}
+function appendMsg(title, colorClass, text) {
+  const cv = document.getElementById('chatView'), d = document.createElement('div'); d.className = 'bg-slate-950 border border-slate-800 rounded-xl p-3 shadow';
+  const h = document.createElement('div'); h.className = 'flex justify-between mb-1 text-xs font-black ' + colorClass; h.textContent = title;
+  const b = document.createElement('div'); b.className = 'text-xs text-slate-200 leading-relaxed whitespace-pre-wrap'; b.textContent = text;
+  d.appendChild(h); d.appendChild(b); cv.appendChild(d); cv.scrollTop = cv.scrollHeight;
+}
+
+
+
+async function callGemini(prompt) {
+  const sub = 'generativelanguage', dom = 'googleapis.com';
+  const models = ['gemini-2.5-flash', 'gemini-2.0-flash', 'gemini-flash-latest'];
+  let lastErr = '';
+  for (const m of models) {
+    const url = 'https://' + sub + '.' + dom + '/v1beta/models/' + m + ':generateContent?key=' + encodeURIComponent(savedApiKey);
+    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] }) });
+    const data = await res.json();
+    if (res.ok && data.candidates && data.candidates[0]) {
+      return data.candidates[0].content.parts[0].text;
+    }
+    lastErr = (data.error && data.error.message) || ('HTTP ' + res.status);
+  }
+  throw new Error(lastErr);
+}
+
+
+
+
+const sleep = (ms) => new Promise(r => setTimeout(r, ms));
+
+
+
+
+
+
+async function startMeeting() {
+  const topic = document.getElementById('topicInput').value.trim();
+  if (!topic) { alert('사업 아이템이나 주제를 입력해 주세요!'); return; }
+  const btn = document.getElementById('runBtn'), bubble = document.getElementById('liveBubble'), phase = document.getElementById('officePhaseText');
+  btn.disabled = true; btn.classList.add('opacity-50'); switchTab('chat'); document.getElementById('chatView').innerHTML = '';
+
+  playSfx('start');
+  meetingGathered = true;
+  phase.textContent = '🚶‍♂️ 전 직원 중앙 회의 테이블로 집결 중...';
+  bubble.textContent = '📢 대표님 소집! 전 직원 중앙 회의 테이블로 모입니다!';
+  bubble.classList.remove('hidden');
+  appendMsg('📢 대표님 (긴급 회의 소집)', 'text-white', '안건: ' + topic + NL + '총 ' + agents.length + '명의 캐릭터 스튜디오 전원, 중앙 회의 테이블로 집결하세요!');
+  await sleep(1600);
+
+  const results = [];
+  for (let i = 0; i < agents.length; i++) {
+    const ag = agents[i]; activeAgent = i; renderAgentCards();
+    playSfx('speak');
+    phase.textContent = '회의 중 (' + (i + 1) + '/' + agents.length + ') — ' + ag.name;
+    bubble.textContent = '💬 ' + ag.name + ': ' + ag.role + ' 브리핑 중...';
+    let reply = '';
+    if (savedApiKey) {
+      try { reply = await callGemini('주제: ' + topic + NL + '지시사항: ' + ag.prompt); }
+      catch (e) { reply = '⚠️ API 오류로 데모 응답 대체:' + NL + '[' + ag.name + '] "' + topic + '" 핵심 실행 전략 수립 완료.'; }
+    } else {
+      for (let t = 0; t < 4; t++) { await sleep(220); playSfx('type'); }
+      reply = '• [' + ag.role + ' 핵심 브리핑]' + NL + '• "' + topic + '" 프로젝트의 차별화 포인트를 도출했습니다.' + NL + '• 즉각 실행 가능한 상품화·마케팅 액션을 제안합니다.';
+    }
+    results.push('■ ' + (i + 1) + '. ' + ag.name + ' (' + ag.role + ')' + NL + reply);
+    appendMsg((i + 1) + '. ' + ag.name + ' (' + ag.role + ')', 'text-pink-400', reply);
+  }
+
+  activeAgent = -1; renderAgentCards();
+  playSfx('done');
+  phase.textContent = '✅ 회의 완료! 각자 자리로 복귀 중...';
+  bubble.textContent = '🎉 전원 회의 완료! 최종 기획서 생성됨 (자리 복귀)';
+  latestReportText = '[데이터리움 AI 캐릭터 스튜디오 기획서]' + NL + '안건: ' + topic + NL + '참여 인원: ' + agents.length + '명' + NL + '====================================' + NL + NL + results.join(NL + NL + '------------------------------------' + NL + NL);
+  document.getElementById('finalReportContent').textContent = latestReportText;
+  document.getElementById('reportReadyDot').textContent = '완료!';
+  await sleep(1400);
+  meetingGathered = false;
+  bubble.classList.add('hidden');
+  phase.textContent = '대기 중 (' + agents.length + '/15명 근무중)';
+  btn.disabled = false; btn.classList.remove('opacity-50');
+}
+
+
+
+
+
+
+
+
+function handleSend() {
+  if (selectedTarget === -1) startMeeting();
+  else runSingleAgent(selectedTarget);
+}
+
+function toggleGather(state) {
+  meetingGathered = state;
+  activeAgent = -1;
+  selectedTarget = -1;
+  renderAgentCards();
+  const btn = document.getElementById('runBtn');
+  btn.disabled = false;
+  btn.className = 'pixel-btn bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-sm px-5 py-2.5 rounded-lg border-2 border-emerald-300 whitespace-nowrap';
+  btn.textContent = '🚀 전 직원 회의 소집';
+  playSfx(state ? 'start' : 'speak');
+  document.getElementById('officePhaseText').textContent = state ? '📢 전원 중앙 테이블 집결 완료!' : '🏠 전원 각자 자리 복귀 완료 (' + agents.length + '/15명)';
+}
+
+async function runSingleAgent(idx) {
+  const input = document.getElementById('topicInput');
+  const topic = input.value.trim();
+  if (!topic) { alert('먼저 아래 입력창에 지시할 주제를 입력해 주세요!'); input.focus(); return; }
+  const btn = document.getElementById('runBtn');
+  const ag = agents[idx];
+  btn.disabled = true;
+  activeAgent = idx; renderAgentCards(); playSfx('speak');
+  switchTab('chat');
+  const bubble = document.getElementById('liveBubble');
+  bubble.textContent = '⚡ [' + ag.name + '] 단독 업무 수행 중...';
+  bubble.classList.remove('hidden');
+  appendMsg('👤 대표님 → ' + ag.name + ' (1:1 단독 지시)', 'text-white', topic);
+  let reply = '';
+  if (savedApiKey) {
+    try { reply = await callGemini('주제: ' + topic + NL + '지시사항: ' + ag.prompt); }
+    catch (e) { reply = '⚠️ API 오류로 데모 응답 대체:' + NL + '[' + ag.name + '] "' + topic + '" 단독 분석 완료.'; }
+  } else {
+    for (let t = 0; t < 3; t++) { await sleep(200); playSfx('type'); }
+    reply = '• [' + ag.name + ' 단독 보고]' + NL + '• 안건 "' + topic + '"에 대한 ' + ag.role + ' 전담 솔루션을 도출했습니다.';
+  }
+  appendMsg('⚡ [단독 호출] ' + ag.name + ' (' + ag.role + ')', 'text-amber-300', reply);
+  activeAgent = -1; renderAgentCards(); bubble.classList.add('hidden');
+  btn.disabled = false;
+  playSfx('done');
+}
+
+
+
+
+
+
+function copyReport() { if (!latestReportText) { alert('먼저 회의를 실행해 주세요!'); return; } navigator.clipboard.writeText(latestReportText); playSfx('speak'); alert('📋 복사 완료!'); }
+function downloadReport() {
+  if (!latestReportText) { alert('먼저 회의를 실행해 주세요!'); return; }
+  playSfx('speak');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([latestReportText], { type: 'text/plain;charset=utf-8' })); a.download = 'AI캐릭터오피스_기획서_' + Date.now() + '.txt'; a.click();
+}
+renderAgentCards(); drawOffice();
+appendMsg('🎮 v5.0 라이브 모션 & 8비트 사운드 준비 완료', 'text-amber-300', '[🚀 전 직원 회의 소집]을 누르면 8비트 팡파르와 함께 캐릭터들이 쫑쫑쫑 걸어서 중앙 회의 테이블로 모여듭니다!');
+</script>
+</body>
+</html>
